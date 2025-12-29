@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slytherin Christmas - Perfect Face</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Great+Vibes&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Variables */
+        :root {
+            --emerald-deep: #0B3D2E;
+            --emerald-bright: #147A55; 
+            --gold-classic: #FFD700; 
+            --gold-dark: #B8860B;
+            --silver: #E0E0E0;
+            --bg-dark: #000000;
+            --bg-purple: #1A0B18;
+            --glass-bg: rgba(11, 61, 46, 0.65);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, var(--bg-purple), var(--bg-dark));
+            font-family: 'Cinzel', serif;
+            color: var(--silver);
+            user-select: none;
+        }
+
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--emerald-deep);
+            border-top: 4px solid var(--gold-classic);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+            box-shadow: 0 0 25px var(--emerald-bright);
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* UI Elements */
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Title */
+        #title {
+            position: absolute;
+            top: 25px;
+            width: 100%;
+            text-align: center;
+            font-family: 'Great Vibes', cursive;
+            font-size: 4.5rem;
+            color: #fff;
+            text-shadow: 0 0 25px rgba(20, 122, 85, 0.9), 0 0 10px var(--gold-classic);
+            pointer-events: none;
+            margin: 0;
+            z-index: 20;
+        }
+
+        /* Camera Feed */
+        #webcam-wrapper {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 220px;
+            height: 165px; 
+            border: 2px solid var(--gold-classic);
+            background: #000;
+            overflow: hidden;
+            border-radius: 8px;
+            pointer-events: auto;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+            z-index: 20;
+        }
+
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        /* Gesture Sidebar */
+        #sidebar {
+            position: absolute;
+            top: 50%;
+            right: 30px;
+            transform: translateY(-50%);
+            width: 240px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-left: 3px solid var(--gold-classic);
+            border-radius: 12px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            pointer-events: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            z-index: 20;
+        }
+
+        .gesture-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            opacity: 0.5;
+            transition: all 0.4s ease;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .gesture-item.active {
+            opacity: 1;
+            background: rgba(255, 215, 0, 0.25);
+            border-color: var(--gold-classic);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+            transform: scale(1.02);
+        }
+
+        .gesture-icon { font-size: 1.8rem; filter: drop-shadow(0 0 5px rgba(255,255,255,0.8)); }
+        .gesture-text { display: flex; flex-direction: column; }
+        .gesture-title { font-size: 1rem; font-weight: bold; color: var(--gold-classic); }
+        .gesture-desc { font-size: 0.75rem; color: #eee; margin-top: 2px; }
+
+        /* Bottom Controls - Modified for two buttons */
+        #controls {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: auto;
+            z-index: 20;
+            display: flex;
+            gap: 20px; /* Space between buttons */
+            align-items: center;
+        }
+
+        /* Common Button Styles */
+        .btn-base {
+            padding: 14px 30px;
+            border-radius: 50px;
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            white-space: nowrap;
+        }
+
+        /* Upload Button (Green) */
+        .btn-upload {
+            background: linear-gradient(135deg, var(--emerald-deep) 0%, var(--emerald-bright) 100%);
+            border: 1px solid var(--gold-classic);
+            color: #fff;
+            box-shadow: 0 0 25px rgba(20, 122, 85, 0.6);
+        }
+
+        .btn-upload:hover {
+            background: linear-gradient(135deg, var(--emerald-bright), var(--emerald-deep));
+            box-shadow: 0 0 35px rgba(20, 122, 85, 0.9);
+            transform: translateY(-2px);
+        }
+
+        /* Share Button (Gold) */
+        .btn-share {
+            background: linear-gradient(135deg, var(--gold-classic) 0%, var(--gold-dark) 100%);
+            border: 1px solid var(--silver);
+            color: #1a1a1a; /* Dark text for contrast on gold */
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-share:hover {
+            background: linear-gradient(135deg, #FFFACD, var(--gold-classic));
+            box-shadow: 0 0 35px rgba(255, 215, 0, 0.8);
+            transform: translateY(-2px);
+        }
+        
+        /* Copied State Style */
+        .btn-share.copied {
+            background: var(--silver) !important;
+            color: #000 !important;
+            border-color: #fff !important;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+        }
+
+        /* Hidden Input */
+        #file-input { display: none; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            #title { font-size: 2.8rem; top: 15px; }
+            #webcam-wrapper { width: 100px; height: 75px; bottom: 15px; left: 15px; border-width: 1px; }
+            #sidebar { 
+                top: auto; 
+                bottom: 110px; 
+                right: 15px; 
+                width: 180px; 
+                padding: 15px;
+                transform: none;
+            }
+            #controls {
+                flex-direction: column;
+                gap: 15px;
+                bottom: 30px;
+            }
+            .btn-base {
+                width: 200px;
+                padding: 12px 20px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+                "@mediapipe/tasks-vision": "https://esm.sh/@mediapipe/tasks-vision@0.10.8"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <p style="color: var(--gold-classic); font-family: 'Cinzel'; letter-spacing: 2px;">Igniting Lumos Maxima...</p>
+    </div>
+
+    <div id="ui-container">
+        <h1 id="title">Merry Christmas</h1>
+        
+        <div id="webcam-wrapper">
+            <video id="webcam" autoplay playsinline muted></video>
+        </div>
+
+        <div id="sidebar">
+            <div class="gesture-item active" id="gesture-fist">
+                <span class="gesture-icon">✊</span>
+                <div class="gesture-text">
+                    <span class="gesture-title">Fist (Reset)</span>
+                    <span class="gesture-desc">Form Tree</span>
+                </div>
+            </div>
+            <div class="gesture-item" id="gesture-open">
+                <span class="gesture-icon">👋</span>
+                <div class="gesture-text">
+                    <span class="gesture-title">Open Hand</span>
+                    <span class="gesture-desc">Scatter & Rotate</span>
+                </div>
+            </div>
+            <div class="gesture-item" id="gesture-pinch">
+                <span class="gesture-icon">👌</span>
+                <div class="gesture-text">
+                    <span class="gesture-title">Pinch</span>
+                    <span class="gesture-desc">Select Memory</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="controls">
+            <button class="btn-base btn-upload" onclick="document.getElementById('file-input').click()">
+                <span>✦</span> Upload Memories
+            </button>
+            <input type="file" id="file-input" accept="image/*" multiple>
+
+            <button class="btn-base btn-share" id="btn-share" onclick="copyShareLink()">
+                <span>🔗</span> Copy Link
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+
+        // --- SHARE FUNCTIONALITY ---
+        window.copyShareLink = function() {
+            const btn = document.getElementById('btn-share');
+            const originalHTML = '<span>🔗</span> Copy Link';
+            
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                // Success visual feedback
+                btn.innerHTML = '<span>✨</span> Link Copied';
+                btn.classList.add('copied');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('copied');
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy', err);
+                alert("Please copy the URL manually from your browser address bar.");
+            });
+        };
+        // ---------------------------
+
+        const CONFIG = {
+            colors: {
+                greenDeep: 0x0F5A3C, 
+                greenBright: 0x2E8B57, 
+                gold: 0xFFD700,
+                silver: 0xFFFFFF
+            },
+            treeHeight: 28, 
+            treeRadius: 9,  
+            particleCount: 1500, 
+            snowCount: 800,
+            cameraZ: 45
+        };
+
+        const STATES = {
+            TREE: 'tree',   
+            FLOAT: 'float', 
+            FOCUS: 'focus'  
+        };
+
+        let currentState = STATES.TREE;
+        let selectedPhotoIndex = -1; 
+        let hoverPhotoIndex = -1;
+        let handInteraction = { x: 0.5, active: false }; 
+
+        let scene, camera, renderer, composer, controls;
+        let worldGroup; 
+        let particlesMesh, phantomMesh, snowSystem;
+        let clock = new THREE.Clock();
+        let handLandmarker;
+        let video = document.getElementById('webcam');
+        let photoObjects = []; 
+        let originalPositions = []; 
+        let floatPositions = [];    
+        let photoRingPositions = []; 
+        let currentPositions = [];  
+        
+        async function init() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x050205, 0.012); 
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, CONFIG.cameraZ);
+
+            renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.0; 
+            document.body.appendChild(renderer.domElement);
+
+            worldGroup = new THREE.Group();
+            scene.add(worldGroup);
+
+            // Bloom Config
+            const renderScene = new RenderPass(scene, camera);
+            const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+            bloomPass.threshold = 1.0; 
+            bloomPass.strength = 1.0; 
+            bloomPass.radius = 0.5;
+            
+            composer = new EffectComposer(renderer);
+            composer.addPass(renderScene);
+            composer.addPass(bloomPass);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.8; 
+            controls.enablePan = false;
+            controls.maxDistance = 90;
+            controls.minDistance = 10;
+
+            createParticleTree();
+            createPhantomTree();
+            createSnow(); 
+            setupLights();
+
+            await setupMediaPipe();
+
+            window.addEventListener('resize', onWindowResize);
+            document.getElementById('file-input').addEventListener('change', handleFileUpload);
+            
+            document.getElementById('loader').style.opacity = 0;
+            setTimeout(() => document.getElementById('loader').remove(), 1000);
+            animate();
+        }
+
+        function setupLights() {
+            const ambient = new THREE.AmbientLight(0xffffff, 0.5); 
+            scene.add(ambient);
+            
+            const mainLight = new THREE.DirectionalLight(0xffffff, 2.0);
+            mainLight.position.set(10, 20, 10);
+            scene.add(mainLight);
+            
+            const rimLight = new THREE.SpotLight(CONFIG.colors.gold, 5.0);
+            rimLight.position.set(-20, 10, -10);
+            scene.add(rimLight);
+
+            const coreLight = new THREE.PointLight(CONFIG.colors.greenBright, 3.0, 50);
+            coreLight.position.set(0, 0, 0);
+            worldGroup.add(coreLight);
+        }
+
+        function createParticleTree() {
+            const geometry = new THREE.SphereGeometry(0.14, 8, 8);
+            const material = new THREE.MeshStandardMaterial({
+                color: CONFIG.colors.greenBright,
+                roughness: 0.2,
+                metalness: 0.8,
+                emissive: CONFIG.colors.greenDeep,
+                emissiveIntensity: 5.0 
+            });
+
+            particlesMesh = new THREE.InstancedMesh(geometry, material, CONFIG.particleCount);
+            const dummy = new THREE.Object3D();
+
+            for (let i = 0; i < CONFIG.particleCount; i++) {
+                const t = i / CONFIG.particleCount;
+                const angle = t * Math.PI * 26; 
+                const radius = (1 - t) * CONFIG.treeRadius; 
+                const y = (t * CONFIG.treeHeight) - (CONFIG.treeHeight / 2);
+                
+                const x = Math.cos(angle) * radius + (Math.random()-0.5)*0.5;
+                const z = Math.sin(angle) * radius + (Math.random()-0.5)*0.5;
+
+                originalPositions.push(new THREE.Vector3(x, y, z));
+                
+                floatPositions.push(new THREE.Vector3(
+                    (Math.random() - 0.5) * 60,
+                    (Math.random() - 0.5) * 50,
+                    (Math.random() - 0.5) * 40
+                ));
+
+                currentPositions.push(new THREE.Vector3(x, y, z));
+
+                dummy.position.set(x, y, z);
+                dummy.scale.setScalar(Math.random() * 0.5 + 0.5);
+                dummy.updateMatrix();
+                particlesMesh.setMatrixAt(i, dummy.matrix);
+
+                const rand = Math.random();
+                if (rand > 0.94) {
+                    particlesMesh.setColorAt(i, new THREE.Color(CONFIG.colors.gold).multiplyScalar(5)); 
+                } else if (rand > 0.85) {
+                    particlesMesh.setColorAt(i, new THREE.Color(CONFIG.colors.silver).multiplyScalar(2));
+                } else {
+                    const col = new THREE.Color(Math.random() > 0.5 ? CONFIG.colors.greenBright : CONFIG.colors.greenDeep);
+                    particlesMesh.setColorAt(i, col.multiplyScalar(2.0));
+                }
+            }
+            
+            particlesMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            worldGroup.add(particlesMesh);
+        }
+
+        function createPhantomTree() {
+            const geometry = new THREE.ConeGeometry(CONFIG.treeRadius, CONFIG.treeHeight, 32, 4, true);
+            const material = new THREE.MeshBasicMaterial({
+                color: CONFIG.colors.greenBright,
+                transparent: true,
+                opacity: 0.1,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            phantomMesh = new THREE.Mesh(geometry, material);
+            phantomMesh.position.y = 0;
+            worldGroup.add(phantomMesh);
+        }
+
+        function createSnow() {
+            const geometry = new THREE.BufferGeometry();
+            const positions = [];
+            const velocities = [];
+            for (let i = 0; i < CONFIG.snowCount; i++) {
+                positions.push((Math.random()-0.5)*80, (Math.random()-0.5)*80, (Math.random()-0.5)*80);
+                velocities.push((Math.random()-0.5)*0.05, -(Math.random()*0.15+0.05), (Math.random()-0.5)*0.05);
+            }
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.userData = { velocities: velocities };
+            const material = new THREE.PointsMaterial({
+                color: 0xFFFFFF,
+                size: 0.3,
+                transparent: true,
+                opacity: 0.9,
+                blending: THREE.AdditiveBlending
+            });
+            snowSystem = new THREE.Points(geometry, material);
+            scene.add(snowSystem);
+        }
+
+        function updateParticles(delta, time) {
+            const dummy = new THREE.Object3D();
+            const lerpFactor = 4.0 * delta; 
+            let isScattered = (currentState === STATES.FLOAT);
+            
+            phantomMesh.material.opacity = THREE.MathUtils.lerp(phantomMesh.material.opacity, isScattered ? 0 : 0.12, delta * 2);
+
+            for (let i = 0; i < CONFIG.particleCount; i++) {
+                let target;
+
+                if (isScattered) {
+                    const base = floatPositions[i];
+                    const wave = Math.sin(time + base.x * 0.1) * 2;
+                    target = new THREE.Vector3(base.x, base.y + wave, base.z);
+                } else {
+                    target = originalPositions[i];
+                }
+
+                currentPositions[i].lerp(target, lerpFactor);
+                dummy.position.copy(currentPositions[i]);
+                
+                let s = 1;
+                if (!isScattered) s = 1 + Math.sin(time * 3 + i) * 0.15; 
+                dummy.scale.setScalar(s);
+
+                dummy.updateMatrix();
+                particlesMesh.setMatrixAt(i, dummy.matrix);
+            }
+            particlesMesh.instanceMatrix.needsUpdate = true;
+        }
+
+        // --- FIXED UPDATE PHOTOS FUNCTION ---
+        function updatePhotos(delta) {
+            if (photoObjects.length === 0) return;
+
+            // Prepare Quaternion math for Strict Billboarding
+            const parentInv = worldGroup.quaternion.clone().invert();
+            const camQuat = camera.quaternion;
+
+            if (photoRingPositions.length !== photoObjects.length) {
+                photoRingPositions = [];
+                const radius = 18; 
+                for(let i=0; i<photoObjects.length; i++) {
+                    const angle = (i / photoObjects.length) * Math.PI * 2;
+                    photoRingPositions.push(new THREE.Vector3(
+                        Math.cos(angle) * radius,
+                        (Math.random() - 0.5) * 10, 
+                        Math.sin(angle) * radius
+                    ));
+                }
+            }
+
+            if (currentState === STATES.FLOAT) {
+                let minD = Infinity;
+                let closest = -1;
+                photoObjects.forEach((p, i) => {
+                    const wp = new THREE.Vector3();
+                    p.getWorldPosition(wp);
+                    const d = wp.distanceTo(camera.position);
+                    if(d < minD) { minD = d; closest = i; }
+                });
+                hoverPhotoIndex = closest;
+            }
+
+            for (let i = 0; i < photoObjects.length; i++) {
+                const photo = photoObjects[i];
+                
+                if (currentState === STATES.FOCUS && i === selectedPhotoIndex) {
+                    const camDir = new THREE.Vector3();
+                    camera.getWorldDirection(camDir);
+                    const targetWorld = camera.position.clone().add(camDir.multiplyScalar(12));
+                    
+                    const targetLocal = targetWorld.clone();
+                    worldGroup.worldToLocal(targetLocal);
+
+                    photo.position.lerp(targetLocal, 5 * delta);
+                    photo.quaternion.copy(camera.quaternion); // Match camera exactly in Focus
+                    photo.scale.lerp(new THREE.Vector3(8, 8, 1), 5 * delta);
+                    photo.renderOrder = 999;
+                    photo.material.depthTest = false;
+
+                } else {
+                    photo.material.depthTest = true;
+                    photo.renderOrder = 0;
+                    
+                    let targetPos;
+
+                    if (currentState === STATES.FLOAT) {
+                        targetPos = photoRingPositions[i];
+                    } else {
+                        targetPos = originalPositions[i].clone().multiplyScalar(1.2);
+                    }
+
+                    photo.position.lerp(targetPos, 3 * delta);
+
+                    if (currentState === STATES.FLOAT && i === hoverPhotoIndex) {
+                        photo.scale.lerp(new THREE.Vector3(4, 4, 1), 4 * delta);
+                    } else {
+                        photo.scale.lerp(new THREE.Vector3(2.5, 2.5, 1), 4 * delta);
+                    }
+
+                    // --- STRICT BILLBOARDING MATH ---
+                    // This calculates the local rotation needed so that 
+                    // (ParentRot * LocalRot) == CameraRot
+                    // Result: Photo is perfectly parallel to screen, always.
+                    photo.quaternion.copy(parentInv).multiply(camQuat);
+                }
+            }
+        }
+
+        function handleFileUpload(event) {
+            const files = event.target.files;
+            if (!files.length) return;
+            Array.from(files).forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = () => {
+                        const tex = new THREE.Texture(img);
+                        tex.colorSpace = THREE.SRGBColorSpace;
+                        tex.needsUpdate = true;
+                        const asp = img.width / img.height;
+                        const mesh = new THREE.Mesh(
+                            new THREE.PlaneGeometry(1 * asp, 1),
+                            // DoubleSide ensures that if rotation is 180 off, we still see it
+                            new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent:true, color: 0xffffff })
+                        );
+                        worldGroup.add(mesh);
+                        photoObjects.push(mesh);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function setupMediaPipe() {
+            try {
+                const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm");
+                handLandmarker = await HandLandmarker.createFromOptions(vision, {
+                    baseOptions: {
+                        modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
+                        delegate: "GPU"
+                    },
+                    runningMode: "VIDEO",
+                    numHands: 1
+                });
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+                video.srcObject = stream;
+                video.addEventListener("loadeddata", predictWebcam);
+            } catch (e) { console.error(e); }
+        }
+
+        let lastVideoTime = -1;
+        async function predictWebcam() {
+            if (handLandmarker && video.currentTime !== lastVideoTime) {
+                lastVideoTime = video.currentTime;
+                const results = handLandmarker.detectForVideo(video, Date.now());
+                processGestures(results);
+            }
+            requestAnimationFrame(predictWebcam);
+        }
+
+        function processGestures(results) {
+            const uiFist = document.getElementById('gesture-fist');
+            const uiOpen = document.getElementById('gesture-open');
+            const uiPinch = document.getElementById('gesture-pinch');
+            [uiFist, uiOpen, uiPinch].forEach(el => el.classList.remove('active'));
+            handInteraction.active = false;
+
+            if (results.landmarks && results.landmarks.length > 0) {
+                const lm = results.landmarks[0];
+                const dist = (p1, p2) => Math.hypot(p1.x-p2.x, p1.y-p2.y, p1.z-p2.z);
+                const pinch = dist(lm[4], lm[8]);
+                const extended = dist(lm[12], lm[0]) > 0.3; 
+
+                handInteraction.x = lm[9].x; 
+                handInteraction.active = true;
+
+                if (pinch < 0.05) {
+                    currentState = STATES.FOCUS;
+                    uiPinch.classList.add('active');
+                    controls.autoRotate = false;
+                    if(hoverPhotoIndex !== -1) selectedPhotoIndex = hoverPhotoIndex;
+                } else if (!extended) {
+                    currentState = STATES.TREE;
+                    uiFist.classList.add('active');
+                    controls.autoRotate = true;
+                    selectedPhotoIndex = -1;
+                } else {
+                    currentState = STATES.FLOAT;
+                    uiOpen.classList.add('active');
+                    controls.autoRotate = false; 
+                    selectedPhotoIndex = -1;
+                }
+            } else {
+                currentState = STATES.TREE;
+                uiFist.classList.add('active');
+                controls.autoRotate = true;
+                selectedPhotoIndex = -1;
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            const time = clock.getElapsedTime();
+
+            if (currentState === STATES.FLOAT && handInteraction.active) {
+                const speed = (handInteraction.x - 0.5) * 6.0; 
+                worldGroup.rotation.y += speed * delta;
+            } else if (currentState !== STATES.FOCUS) {
+                worldGroup.rotation.y += 0.15 * delta; 
+            }
+
+            updateParticles(delta, time);
+            updatePhotos(delta);
+
+            const pos = snowSystem.geometry.attributes.position.array;
+            const vel = snowSystem.geometry.userData.velocities;
+            for(let i=0; i<CONFIG.snowCount; i++) {
+                pos[i*3+1] += vel[i];
+                pos[i*3] += Math.sin(time+pos[i*3+1])*0.02;
+                if(pos[i*3+1]<-40) pos[i*3+1]=40;
+            }
+            snowSystem.geometry.attributes.position.needsUpdate = true;
+
+            controls.update();
+            composer.render();
+        }
+
+        init();
+    </script>
+</body>
+</html>
